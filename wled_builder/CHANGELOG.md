@@ -11,3 +11,8 @@
   (Raspberry Pi etc.) by referencing a pre-extracted `esptool` build via
   a `symlink://` PlatformIO package spec instead of a URL, avoiding a
   broken Tool Manager download/postinstall step.
+- Added prebuilt amd64/aarch64 images (GHCR, via
+  `.github/workflows/build.yml`, triggered on published GitHub
+  Releases) so installing no longer requires building from source on
+  the user's own host. Dropped armv7/armhf from `arch:` — the current
+  official build tooling doesn't support 32-bit ARM.

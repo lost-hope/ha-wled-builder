@@ -98,9 +98,12 @@ the dev machine isn't aarch64.
    right) → Repositories**, paste this repository's URL, and click
    **Add**.
 2. The **WLED Firmware Builder** add-on now appears in the store. Open
-   it and click **Install** — this builds the Docker image on your HA
-   host (first install also downloads WLED's source and warms the
-   PlatformIO toolchain cache, so it can take several minutes).
+   it and click **Install**.
+   - On **amd64**/**aarch64** hosts, Supervisor pulls a prebuilt image
+     from GHCR (built by [`.github/workflows/build.yml`](../.github/workflows/build.yml))
+     — install just takes a normal image pull.
+   - Any other architecture isn't supported (the add-on's `arch:` list
+     only covers amd64/aarch64 — see the "Prebuilt images" note below).
 3. Start it, and enable **Show in sidebar**.
 
 ### Option B — Local add-on (no git needed, single instance only)
@@ -109,11 +112,50 @@ Copy the whole `wled_builder/` folder onto your HA OS instance's
 `/addons/local/` directory (e.g. via the **Samba share** or **Advanced
 SSH & Web Terminal** add-ons), then **Settings → Add-ons → Add-on
 Store → ⋮ → Check for updates** to make it show up under *Local
-add-ons*, and install it the same way as above.
+add-ons*, and install it the same way as above. Because `config.yaml`
+has an `image:` key, Supervisor will still try to **pull** rather than
+build locally even for a local add-on install — remove that key from
+your local copy first if you want a from-source local build instead.
 
 ```
 scp -r wled_builder root@<your-ha-host>:/addons/local/
 ```
+
+### Prebuilt images (maintainer notes)
+
+`wled_builder/config.yaml` points at `ghcr.io/lost-hope/{arch}-addon-
+wled_builder`, built by [`.github/workflows/build.yml`](../.github/workflows/build.yml)
+using the official [`home-assistant/builder`](https://github.com/home-assistant/builder)
+composable actions, triggered when a **GitHub Release is published**
+(not on every push). Release flow:
+
+1. Bump `version` in `wled_builder/config.yaml`, commit, push to `main`.
+2. On GitHub: **Releases → Draft a new release**, tag it to match that
+   version (`0.2.0` or `v0.2.0` — the leading `v` is optional and
+   stripped automatically), and publish it.
+3. The workflow reads `version` from `config.yaml`, **fails loudly** if
+   it doesn't match the release tag, then builds amd64 + aarch64 images
+   on native GitHub runners (no QEMU — the current, non-deprecated
+   version of these actions only supports amd64/aarch64) and publishes
+   a combined multi-arch manifest tagged with that version (plus
+   `latest`).
+
+It deliberately **skips re-publishing** if that version tag already
+exists in the registry — so publishing a release whose tag matches an
+already-published version is a harmless no-op, not an overwrite.
+
+**One-time manual step after the first successful run:** GHCR packages
+are private by default. Go to the repo's GitHub page → **Packages**
+(right sidebar) → open each of `amd64-addon-wled_builder`,
+`aarch64-addon-wled_builder`, and `addon-wled_builder` (the manifest) →
+**Package settings → Change visibility → Public**. Until that's done,
+other users' Supervisors can't pull the image and installs will fail.
+
+32-bit ARM (armv7/armhf) isn't offered at all — the official build
+actions dropped QEMU-based cross-compilation, native 32-bit ARM GitHub
+runners don't exist, and 32-bit ARM Home Assistant hosts are
+increasingly rare. If that's ever needed, it would require a separate,
+unofficial QEMU-based build step outside these actions.
 
 ## Using it
 

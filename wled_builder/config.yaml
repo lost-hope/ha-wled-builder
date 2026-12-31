@@ -6,8 +6,7 @@ url: https://github.com/lost-hope/ha-wled-builder/tree/main/wled_builder
 arch:
   - amd64
   - aarch64
-  - armv7
-  - armhf
+image: "ghcr.io/lost-hope/{arch}-addon-wled_builder"
 startup: application
 boot: manual
 ingress: true

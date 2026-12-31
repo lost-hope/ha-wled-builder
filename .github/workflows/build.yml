@@ -1,0 +1,114 @@
+name: Build and publish add-on image
+
+# Builds and publishes prebuilt amd64/aarch64 images for the
+# wled_builder add-on to GHCR whenever a GitHub Release is published.
+# Supervisor pulls these (see wled_builder/config.yaml's `image` key)
+# instead of building the add-on from source on each user's own host.
+#
+# Release flow: bump `version` in wled_builder/config.yaml, commit,
+# push to main, then publish a GitHub Release whose tag matches that
+# version (with or without a leading "v" — e.g. config "0.2.0" works
+# with either tag "0.2.0" or "v0.2.0"). The version-check step below
+# fails loudly if they don't match, since Supervisor only ever pulls
+# whatever's in config.yaml, not the release tag itself.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+env:
+  ARCHITECTURES: '["amd64", "aarch64"]'
+  IMAGE_NAME: addon-wled_builder
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Read and verify add-on version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read version from config.yaml
+        id: version
+        run: |
+          version=$(grep -E '^version:' wled_builder/config.yaml | sed -E 's/version:\s*"?([^"]*)"?/\1/')
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify it matches the release tag
+        if: github.event_name == 'release'
+        env:
+          CONFIG_VERSION: ${{ steps.version.outputs.version }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          tag_version="${TAG_NAME#v}"
+          if [[ "${tag_version}" != "${CONFIG_VERSION}" ]]; then
+            echo "::error::Release tag '${TAG_NAME}' doesn't match wled_builder/config.yaml's version '${CONFIG_VERSION}'. Bump config.yaml and push before publishing a release with a matching tag."
+            exit 1
+          fi
+
+  init:
+    name: Initialize build matrix
+    needs: version
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Get build matrix
+        id: matrix
+        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          image-name: ${{ env.IMAGE_NAME }}
+
+  build:
+    name: Build ${{ matrix.arch }} image
+    needs: [version, init]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write # for Cosign signing (OIDC token)
+      packages: write # to push to GHCR
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.init.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build image
+        uses: home-assistant/builder/actions/build-image@2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          context: wled_builder
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          image: ${{ matrix.image }}
+          image-tags: |
+            ${{ needs.version.outputs.version }}
+            latest
+          push: "true"
+          skip-existing: ${{ needs.version.outputs.version }}
+          version: ${{ needs.version.outputs.version }}
+
+  manifest:
+    name: Publish multi-arch manifest
+    needs: [version, init, build]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # for Cosign signing (OIDC token)
+      packages: write # to push the manifest to GHCR
+    steps:
+      - name: Publish multi-arch manifest
+        uses: home-assistant/builder/actions/publish-multi-arch-manifest@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          image-name: ${{ env.IMAGE_NAME }}
+          image-tags: |
+            ${{ needs.version.outputs.version }}
+            latest
+          skip-existing: ${{ needs.version.outputs.version }}
