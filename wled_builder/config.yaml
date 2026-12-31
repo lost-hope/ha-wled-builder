@@ -1,0 +1,15 @@
+name: WLED Firmware Builder
+version: "0.1.0"
+slug: wled_builder
+description: Pick WLED usermods and build flags, compile firmware on the Home Assistant host, and flash it over USB from your browser.
+url: https://github.com/<YOUR_GITHUB_USERNAME>/<YOUR_REPO_NAME>/tree/main/wled_builder
+arch:
+  - amd64
+  - aarch64
+  - armv7
+  - armhf
+startup: application
+boot: manual
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:led-strip-variant

@@ -1,0 +1,11 @@
+# Supervisor diagnostic logs (may contain local network/host details) —
+# useful for debugging locally, never meant to be published.
+supervisor_*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# OS cruft
+.DS_Store
+Thumbs.db

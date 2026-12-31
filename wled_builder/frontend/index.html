@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WLED Firmware Builder</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <main>
+    <h1>WLED Firmware Builder</h1>
+    <p class="muted">Pick a board, usermods, and build flags. Firmware is compiled here on the Home Assistant host, then flashed over USB from this browser.</p>
+
+    <section>
+      <h2>Board</h2>
+      <select id="board-select"></select>
+    </section>
+
+    <section>
+      <h2>Usermods</h2>
+      <div id="usermod-categories"></div>
+    </section>
+
+    <section>
+      <h2>Pins &amp; color order</h2>
+      <div id="pin-fields" class="field-grid"></div>
+      <label>
+        LED color order
+        <select id="color-order-select">
+          <option value="">(board default)</option>
+        </select>
+      </label>
+    </section>
+
+    <section>
+      <h2>Feature flags</h2>
+      <p class="muted">Enable/disable built-in WLED features at compile time.</p>
+      <div id="feature-flag-list" class="checkbox-grid"></div>
+    </section>
+
+    <section>
+      <h2>Default Wi-Fi (optional)</h2>
+      <p class="muted">Compiled into the firmware as a fallback. You can still change Wi-Fi later via WLED's own captive portal.</p>
+      <div id="network-fields" class="field-grid"></div>
+    </section>
+
+    <section>
+      <h2>Extra build flags</h2>
+      <p class="muted">One per line, e.g. <code>-D WLED_DISABLE_HUESYNC</code>. Anything PlatformIO's <code>build_flags</code> accepts.</p>
+      <textarea id="extra-flags-input" rows="4" placeholder="-D WLED_DISABLE_HUESYNC"></textarea>
+    </section>
+
+    <section>
+      <button id="build-btn" class="btn btn-primary">Build firmware</button>
+      <span id="build-status" class="muted"></span>
+    </section>
+
+    <section id="log-section" hidden>
+      <h2>Build log</h2>
+      <pre id="log-output"></pre>
+    </section>
+
+    <section id="flash-section" hidden>
+      <h2>Flash over USB</h2>
+      <p class="muted">Plug the board into this computer via USB, then click Install.</p>
+      <esp-web-install-button id="install-btn">
+        <button slot="activate" class="btn btn-primary">Install</button>
+        <span slot="unsupported">Your browser doesn't support Web Serial. Use Chrome or Edge.</span>
+      </esp-web-install-button>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

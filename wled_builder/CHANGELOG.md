@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0
+
+- Initial release: board/usermod/pin/feature-flag picker, PlatformIO
+  build against pinned WLED `v16.1.0`, USB flashing via ESP Web Tools.
+- 11 boards, 58 usermods (verified installable at the pinned tag),
+  common pin fields, 12 feature-flag toggles, optional default Wi-Fi,
+  free-text extra build flags.
+- Fixed ESP32-family builds crashing on aarch64 Home Assistant hosts
+  (Raspberry Pi etc.) by referencing a pre-extracted `esptool` build via
+  a `symlink://` PlatformIO package spec instead of a URL, avoiding a
+  broken Tool Manager download/postinstall step.
