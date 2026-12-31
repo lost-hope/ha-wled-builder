@@ -11,11 +11,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       git \
       ca-certificates \
       curl \
+      gnupg \
     && rm -rf /var/lib/apt/lists/*
+
+# WLED's build (`pre:pio-scripts/build_ui.py`) needs Node.js >= 20 to
+# bundle/minify the web UI (`npm ci && npm run build`, see WLED's own
+# package.json) — this runs on every real `pio run`, not just the
+# prewarm step below (which only does `pio pkg install`, so this gap
+# didn't show up until an actual build was attempted).
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install -y --no-install-recommends nodejs && \
+    rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir "platformio>=6.1,<7" "fastapi>=0.115,<1" "uvicorn[standard]>=0.32,<1"
 
 RUN git clone --depth 1 --branch ${WLED_REF} https://github.com/wled/WLED.git ${WLED_SRC_DIR}
+
+# Prewarm npm's install too, so the first real build doesn't pay for it.
+RUN cd ${WLED_SRC_DIR} && npm ci
 
 # WLED's pinned ESP32 platform (tasmota/platform-espressif32@2024.06.00)
 # requires tool-esptoolpy@v4.7.4. On aarch64 HA hosts (e.g. Raspberry Pi)

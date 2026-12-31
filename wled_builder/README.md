@@ -77,6 +77,19 @@ Validated the whole chain (download → extract → symlink-install →
 during development; couldn't reproduce the original crash itself since
 the dev machine isn't aarch64.
 
+## Build note: Node.js is required
+
+WLED's build runs `pre:pio-scripts/build_ui.py`, which bundles/minifies
+the web UI via `npm ci && npm run build` (see WLED's own `package.json`,
+which requires Node.js ≥ 20) — this is a **real build-time step**, not
+optional, and it only runs during an actual `pio run`, not during
+`pio pkg install`. That's why it wasn't caught by the Dockerfile's
+toolchain-prewarming step (which only does `pio pkg install`) and only
+surfaced once a real build was attempted. The Dockerfile installs
+Node.js 20.x via NodeSource and runs `npm ci` once at image-build time
+to prewarm it. Validated for real locally (`npm ci && npm run build`,
+then a full `pio run` past that step on a real WLED v16.1.0 clone).
+
 ## What it does NOT do (yet)
 
 - Only one build runs at a time (simple in-memory job, no queue) — fine
@@ -191,9 +204,10 @@ unofficial QEMU-based build step outside these actions.
   from a CDN for the actual USB flashing, same as WLED's own web
   installer. All API calls use relative paths, since the page is always
   served through Ingress's dynamically-assigned prefix.
-- `Dockerfile` — clones WLED at a pinned tag (`WLED_REF` build arg,
-  currently `v16.1.0`) and warms PlatformIO's toolchain/library cache
-  for each curated board at image-build time.
+- `Dockerfile` — installs Node.js 20.x (required for WLED's UI-bundling
+  build step), clones WLED at a pinned tag (`WLED_REF` build arg,
+  currently `v16.1.0`), and warms both PlatformIO's toolchain/library
+  cache (per curated board) and npm's install at image-build time.
 
 The `platformio_override.ini` generation approach was validated with
 real local PlatformIO builds during development (usermod install +

@@ -16,3 +16,7 @@
   Releases) so installing no longer requires building from source on
   the user's own host. Dropped armv7/armhf from `arch:` — the current
   official build tooling doesn't support 32-bit ARM.
+- Fixed real builds failing with "Node.js is not installed" — WLED's
+  UI-bundling build step (`npm ci && npm run build`) needs Node.js ≥ 20,
+  which wasn't in the image. Added it via NodeSource, prewarmed `npm ci`
+  at image-build time.

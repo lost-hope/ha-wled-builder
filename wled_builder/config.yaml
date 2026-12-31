@@ -1,5 +1,5 @@
 name: WLED Firmware Builder
-version: "0.1.0"
+version: "0.1.1"
 slug: wled_builder
 description: Pick WLED usermods and build flags, compile firmware on the Home Assistant host, and flash it over USB from your browser.
 url: https://github.com/lost-hope/ha-wled-builder/tree/main/wled_builder
