@@ -1,11 +1,7 @@
 # Changelog
 
-## 0.1.1
+## 0.1.2
 
-- Fixed real builds failing with "Node.js is not installed" — WLED's
-  UI-bundling build step (`npm ci && npm run build`) needs Node.js ≥ 20,
-  which wasn't in the image. Added it via NodeSource, prewarmed `npm ci`
-  at image-build time.
 - Fixed real ESP32-family builds failing at the bootloader-build step
   with `ModuleNotFoundError: No module named 'rich_click'` — the
   symlink-referenced `esptool.zip` is pure Python source with no bundled
@@ -13,7 +9,15 @@
   postinstall step that symlink packages deliberately skip). Fixed by
   also `pip install`-ing the same `esptool` version from PyPI, which
   supplies the dependencies without conflicting with the locally
-  extracted copy that actually gets used.
+  extracted copy that actually gets used. Confirmed on a real aarch64
+  Home Assistant host.
+
+## 0.1.1
+
+- Fixed real builds failing with "Node.js is not installed" — WLED's
+  UI-bundling build step (`npm ci && npm run build`) needs Node.js ≥ 20,
+  which wasn't in the image. Added it via NodeSource, prewarmed `npm ci`
+  at image-build time.
 
 ## 0.1.0
 
