@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.1
+
+- Fixed real builds failing with "Node.js is not installed" — WLED's
+  UI-bundling build step (`npm ci && npm run build`) needs Node.js ≥ 20,
+  which wasn't in the image. Added it via NodeSource, prewarmed `npm ci`
+  at image-build time.
+- Fixed real ESP32-family builds failing at the bootloader-build step
+  with `ModuleNotFoundError: No module named 'rich_click'` — the
+  symlink-referenced `esptool.zip` is pure Python source with no bundled
+  dependencies (PlatformIO's normal install path provisions them via a
+  postinstall step that symlink packages deliberately skip). Fixed by
+  also `pip install`-ing the same `esptool` version from PyPI, which
+  supplies the dependencies without conflicting with the locally
+  extracted copy that actually gets used.
+
 ## 0.1.0
 
 - Initial release: board/usermod/pin/feature-flag picker, PlatformIO
@@ -16,7 +31,3 @@
   Releases) so installing no longer requires building from source on
   the user's own host. Dropped armv7/armhf from `arch:` — the current
   official build tooling doesn't support 32-bit ARM.
-- Fixed real builds failing with "Node.js is not installed" — WLED's
-  UI-bundling build step (`npm ci && npm run build`) needs Node.js ≥ 20,
-  which wasn't in the image. Added it via NodeSource, prewarmed `npm ci`
-  at image-build time.

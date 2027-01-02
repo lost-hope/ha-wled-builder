@@ -74,8 +74,27 @@ generated `platformio_override.ini` (`app/catalog.py`'s
 ESP8266 boards don't use this platform at all and are unaffected.
 Validated the whole chain (download → extract → symlink-install →
 `pio project config` resolution) against a real WLED v16.1.0 clone
-during development; couldn't reproduce the original crash itself since
-the dev machine isn't aarch64.
+during development, and confirmed in production: a real build on the
+user's aarch64 host got past this step cleanly and compiled the entire
+firmware. It then hit a follow-on issue — see next note.
+
+**Follow-on issue, also fixed:** the downloaded `esptool.zip` is pure
+Python source with no bundled interpreter — PlatformIO's normal
+(non-symlink) install path provisions its pip dependencies via a
+postinstall step, which the symlink install deliberately skips
+entirely (that's the whole point of using it). So the first real build
+compiled everything successfully and then failed at the bootloader-build
+step with `ModuleNotFoundError: No module named 'rich_click'`. Fixed by
+also running `pip install esptool==5.4.0` (same version, from PyPI) in
+the Dockerfile right after extracting the zip — this doesn't conflict
+with the locally-extracted copy (when PlatformIO runs
+`${ESPTOOL_FIXED_DIR}/esptool.py`, Python resolves the top-level
+`esptool` package from that same local directory first, shadowing the
+pip-installed one; only its *dependencies* — `rich_click`, `click`,
+`cryptography`, `bitstring`, etc. — need to resolve from site-packages,
+and the pip install provides exactly those). Validated locally: a clean
+venv with only `esptool==5.4.0`'s dependencies installed (not `esptool`
+itself) successfully ran the locally-extracted `esptool.py --help`.
 
 ## Build note: Node.js is required
 

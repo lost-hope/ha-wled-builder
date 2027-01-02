@@ -44,10 +44,21 @@ RUN cd ${WLED_SRC_DIR} && npm ci
 # download or postinstall script execution at all (same mechanism WLED's
 # own `custom_usermods` uses for usermods) — this sidesteps the crashing
 # code path entirely rather than hoping a different version avoids it.
+# The downloaded esptool.zip is pure Python source (no bundled
+# interpreter/deps) — PlatformIO's normal Tool Manager install would
+# otherwise provision its dependencies via a postinstall step, which the
+# symlink install (correctly) never runs. `esptool.py` imports the local
+# `esptool/` package next to it, so only the *dependency* names
+# (rich_click, cryptography, etc., not `esptool` itself) need to resolve
+# from elsewhere on sys.path — installing the same version from PyPI
+# satisfies exactly those without conflicting with the local copy.
 RUN curl -sL -o /tmp/esptool.zip https://github.com/tasmota/esptool/releases/download/v5.4.0/esptool.zip && \
     mkdir -p ${ESPTOOL_FIXED_DIR} && \
     python -m zipfile -e /tmp/esptool.zip ${ESPTOOL_FIXED_DIR} && \
-    rm /tmp/esptool.zip
+    rm /tmp/esptool.zip && \
+    pip install --no-cache-dir "esptool==5.4.0" && \
+    python -c "import rich_click, click, cryptography, bitstring, reedsolo, intelhex; print('esptool deps OK')" && \
+    python ${ESPTOOL_FIXED_DIR}/esptool.py version
 
 # Only to get the prewarm step below working at image-build time; the
 # app writes its own (matching) override per real build at runtime.
